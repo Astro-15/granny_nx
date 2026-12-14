@@ -10,7 +10,7 @@
 **Granny on Nintendo Switch**
 
 An unofficial Nintendo Switch port of the Android version of  
-**Granny — 1.8.12**
+**Granny — 1.8.13**
 
 [![Switch](https://img.shields.io/badge/Nintendo_Switch-Homebrew-E60012?style=for-the-badge&logo=nintendoswitch&logoColor=white)](#)
 [![Ko-fi](https://img.shields.io/badge/Support_on_Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/flippyy)
@@ -105,7 +105,7 @@ Place these two files on your SD card:
 
 ```text
 sd:/switch/granny_nx/granny_nx.nro
-sd:/switch/granny_nx/granny.apk
+sd:/switch/granny_nx/granny.apk or xapk
 ```
 
 Hold **R** while launching an installed game to open hbmenu with full application memory, then launch Granny. Use title takeover instead of applet mode.
