@@ -998,7 +998,7 @@ static bool dex_vm_proto_signature(const uint8_t *data, size_t size, uint32_t pr
     return true;
 }
 
-static bool method_ref(const GrnyxDexMethodImage *m, uint32_t method_idx,
+static bool method_ref(const GrnyxDexMethodImage *m, uint8_t op, uint32_t method_idx,
                        char *cls, size_t cls_cap, char *name, size_t name_cap,
                        char *sig, size_t sig_cap, char *detail, size_t detail_cap) {
     if (detail && detail_cap) detail[0] = '\0';
@@ -1073,7 +1073,17 @@ static bool method_ref(const GrnyxDexMethodImage *m, uint32_t method_idx,
                      m->dex_name[0] ? m->dex_name : "<unknown>");
         return false;
     }
-    if (!dex_vm_copy_text(cls, cls_cap, tmp)) {
+    const bool self_super = (op == 0x6f || op == 0x75) &&
+                            !(m->class_access_flags & DEX_ACC_INTERFACE) &&
+                            m->super_class[0] && !strcmp(tmp, m->declaring_class);
+    /* DEX invoke-super may name the caller's own override. Start the
+     * nonvirtual lookup at its direct parent for both 35c and 3rc. */
+    const char *target = self_super ? m->super_class : tmp;
+    /* Only the bounded startup preflight omits the decode error buffer. */
+    if (self_super && !detail)
+        GRNYX_LOGCI("DEX-PREFLIGHT", "invoke-super op=%#x caller=%s.%s owner=%s parent=%s target=%s",
+                    op, m->declaring_class, m->method_name, tmp, m->super_class, target);
+    if (!dex_vm_copy_text(cls, cls_cap, target)) {
         if (detail && detail_cap) snprintf(detail, detail_cap, "target class buffer too small method_idx=%u", method_idx);
         return false;
     }
@@ -1671,7 +1681,7 @@ GrnyxResult grnyx_dex_preflight_method_tree(const char *source_path,
             if ((op >= 0x6eu && op <= 0x72u) || (op >= 0x74u && op <= 0x78u)) {
                 const uint32_t method_idx = method.insns[pc + 1u];
                 char target_class[512], target_name[256], target_sig[GRNYX_DEX_SIGNATURE_CAP];
-                if (method_ref(&method, method_idx, target_class, sizeof(target_class),
+                if (method_ref(&method, op, method_idx, target_class, sizeof(target_class),
                                target_name, sizeof(target_name), target_sig, sizeof(target_sig),
                                NULL, 0)) {
                     const bool target_static = (op == 0x71u || op == 0x77u);
@@ -4530,7 +4540,7 @@ static GrnyxResult dex_vm_execute_image_body(dex_vm_DexExecCtx *ctx, GrnyxDexMet
                 uint64_t words[5] = {0}; for(uint8_t i=0;i<count;++i){if(r[i]>=m->registers_size)goto bad_reg;words[i]=regs[r[i]];}
                 dex_vm_DexInvokeNames *nm = malloc(sizeof(*nm));
                 if (!nm) goto runtime_fail;
-                if (!method_ref(m, mid, nm->cls, sizeof(nm->cls), nm->name, sizeof(nm->name), nm->sig,
+                if (!method_ref(m, op, mid, nm->cls, sizeof(nm->cls), nm->name, sizeof(nm->name), nm->sig,
                                 sizeof(nm->sig), nm->ref_detail, sizeof(nm->ref_detail))) {
                     dex_invoke_decode_failure(ctx, m, executing_pc, op, mid, false, 0, count,
                                               have_previous, previous_pc, previous_op, nm->ref_detail);
@@ -4578,7 +4588,7 @@ static GrnyxResult dex_vm_execute_image_body(dex_vm_DexExecCtx *ctx, GrnyxDexMet
                 const uint64_t *words = regs + first;
                 dex_vm_DexInvokeNames *nm = malloc(sizeof(*nm));
                 if (!nm) goto runtime_fail;
-                if (!method_ref(m, mid, nm->cls, sizeof(nm->cls), nm->name, sizeof(nm->name), nm->sig,
+                if (!method_ref(m, op, mid, nm->cls, sizeof(nm->cls), nm->name, sizeof(nm->name), nm->sig,
                                 sizeof(nm->sig), nm->ref_detail, sizeof(nm->ref_detail))) {
                     dex_invoke_decode_failure(ctx, m, executing_pc, op, mid, true, first, count,
                                               have_previous, previous_pc, previous_op, nm->ref_detail);

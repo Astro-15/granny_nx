@@ -15,7 +15,7 @@ INCLUDES := include
 ROMFS := romfs
 APP_TITLE := Granny
 APP_AUTHOR := xFlippy
-APP_VERSION := 1.0.2
+APP_VERSION := 1.0.4
 export SOURCE_DATE_EPOCH ?= 1792022400
 ARCH := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 CFLAGS := -g -Oz -flto -Wall -Wextra -Wno-unused-function -ffunction-sections -fdata-sections $(ARCH) -DGRNYX_HAVE_VORBIS

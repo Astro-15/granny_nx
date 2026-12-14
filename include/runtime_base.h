@@ -4601,7 +4601,7 @@ bool grnyx_mp3_decoder_decode_into(GrnyxMp3Decoder *decoder, GrnyxStereoRing *ri
 #include <stddef.h>
 
 #define NX_ROOT "sdmc:/switch/granny_nx"
-#define NX_GAME_APK NX_ROOT "/granny.apk"
+bool nx_select_package(const char *root, char path[GRNYX_APK_PATH_CAP]);
 #define NX_SAVES NX_ROOT "/saves"
 #define NX_RUNTIME_APPS NX_ROOT "/cache/runtime/apps"
 #define NX_LOG NX_ROOT "/granny_nx.log"
@@ -4611,117 +4611,228 @@ bool grnyx_mp3_decoder_decode_into(GrnyxMp3Decoder *decoder, GrnyxStereoRing *ri
 bool nx_storage_path_allowed(const char *path, bool write);
 bool nx_storage_init(void);
 
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
-#include <sys/types.h>
-
-typedef struct GrnyxAMediaFormat GrnyxAMediaFormat;
-
-GrnyxAMediaFormat *grnyx_AMediaFormat_new(void);
-int grnyx_AMediaFormat_delete(GrnyxAMediaFormat *format);
-bool grnyx_AMediaFormat_getInt32(GrnyxAMediaFormat *format, const char *name, int32_t *out);
-bool grnyx_AMediaFormat_getInt64(GrnyxAMediaFormat *format, const char *name, int64_t *out);
-bool grnyx_AMediaFormat_getFloat(GrnyxAMediaFormat *format, const char *name, float *out);
-bool grnyx_AMediaFormat_getString(GrnyxAMediaFormat *format, const char *name, const char **out);
-void grnyx_AMediaFormat_setInt32(GrnyxAMediaFormat *format, const char *name, int32_t value);
-void grnyx_AMediaFormat_setInt64(GrnyxAMediaFormat *format, const char *name, int64_t value);
-void grnyx_AMediaFormat_setFloat(GrnyxAMediaFormat *format, const char *name, float value);
-void grnyx_AMediaFormat_setString(GrnyxAMediaFormat *format, const char *name, const char *value);
-bool grnyx_AMediaFormat_getBuffer(GrnyxAMediaFormat *format, const char *name, void **data, size_t *size);
-void grnyx_AMediaFormat_setBuffer(GrnyxAMediaFormat *format, const char *name, const void *data, size_t size);
-const char *grnyx_AMediaFormat_toString(GrnyxAMediaFormat *format);
-extern const char *grnyx_AMEDIAFORMAT_KEY_BIT_RATE;
-extern const char *grnyx_AMEDIAFORMAT_KEY_I_FRAME_INTERVAL;
-
-extern const char *grnyx_AMEDIAFORMAT_KEY_CHANNEL_COUNT;
-extern const char *grnyx_AMEDIAFORMAT_KEY_COLOR_FORMAT;
-extern const char *grnyx_AMEDIAFORMAT_KEY_COLOR_RANGE;
-extern const char *grnyx_AMEDIAFORMAT_KEY_COLOR_STANDARD;
-extern const char *grnyx_AMEDIAFORMAT_KEY_DURATION;
-extern const char *grnyx_AMEDIAFORMAT_KEY_ENCODER_DELAY;
-extern const char *grnyx_AMEDIAFORMAT_KEY_FRAME_RATE;
-extern const char *grnyx_AMEDIAFORMAT_KEY_HEIGHT;
-extern const char *grnyx_AMEDIAFORMAT_KEY_LANGUAGE;
-extern const char *grnyx_AMEDIAFORMAT_KEY_MIME;
-extern const char *grnyx_AMEDIAFORMAT_KEY_ROTATION;
-extern const char *grnyx_AMEDIAFORMAT_KEY_SAMPLE_RATE;
-extern const char *grnyx_AMEDIAFORMAT_KEY_SLICE_HEIGHT;
-extern const char *grnyx_AMEDIAFORMAT_KEY_STRIDE;
-extern const char *grnyx_AMEDIAFORMAT_KEY_WIDTH;
-
-typedef struct GrnyxAMediaExtractor GrnyxAMediaExtractor;
-typedef struct GrnyxAMediaCodec GrnyxAMediaCodec;
-typedef struct GrnyxAMediaDataSource GrnyxAMediaDataSource;
-typedef ssize_t (*GrnyxAMediaDataSourceReadAt)(void *userdata, int64_t offset, void *buffer, size_t size);
-typedef ssize_t (*GrnyxAMediaDataSourceGetSize)(void *userdata);
-typedef void (*GrnyxAMediaDataSourceClose)(void *userdata);
-typedef struct GrnyxAMediaCodecBufferInfo {
-    int32_t offset;
-    int32_t size;
-    int64_t presentationTimeUs;
-    uint32_t flags;
-} GrnyxAMediaCodecBufferInfo;
-_Static_assert(sizeof(GrnyxAMediaCodecBufferInfo) == 24, "Android AArch64 AMediaCodecBufferInfo ABI size");
-
-enum {
-    GRNYX_AMEDIA_OK = 0,
-    GRNYX_AMEDIA_ERROR_UNKNOWN = -10000,
-    GRNYX_AMEDIA_ERROR_MALFORMED = -10001,
-    GRNYX_AMEDIA_ERROR_UNSUPPORTED = -10002,
-    GRNYX_AMEDIA_ERROR_INVALID_OBJECT = -10003,
-    GRNYX_AMEDIA_ERROR_INVALID_PARAMETER = -10004,
-    GRNYX_AMEDIA_ERROR_INVALID_OPERATION = -10005,
-    GRNYX_AMEDIA_ERROR_END_OF_STREAM = -10006,
-    GRNYX_AMEDIA_ERROR_IO = -10007,
-    GRNYX_AMEDIA_ERROR_WOULD_BLOCK = -10008,
-    GRNYX_AMEDIACODEC_INFO_OUTPUT_BUFFERS_CHANGED = -3,
-    GRNYX_AMEDIACODEC_INFO_OUTPUT_FORMAT_CHANGED = -2,
-    GRNYX_AMEDIACODEC_INFO_TRY_AGAIN_LATER = -1,
-    GRNYX_AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM = 4,
-    GRNYX_AMEDIACODEC_CONFIGURE_FLAG_ENCODE = 1,
-};
-
-GrnyxAMediaExtractor *grnyx_AMediaExtractor_new(void);
-int grnyx_AMediaExtractor_delete(GrnyxAMediaExtractor *ex);
-int grnyx_AMediaExtractor_setDataSourceFd(GrnyxAMediaExtractor *ex, int fd, int64_t offset, int64_t length);
-int grnyx_AMediaExtractor_setDataSource(GrnyxAMediaExtractor *ex, const char *location);
-int grnyx_AMediaExtractor_setDataSourceCustom(GrnyxAMediaExtractor *ex, GrnyxAMediaDataSource *source);
-size_t grnyx_AMediaExtractor_getTrackCount(GrnyxAMediaExtractor *ex);
-GrnyxAMediaFormat *grnyx_AMediaExtractor_getTrackFormat(GrnyxAMediaExtractor *ex, size_t idx);
-int grnyx_AMediaExtractor_selectTrack(GrnyxAMediaExtractor *ex, size_t idx);
-ssize_t grnyx_AMediaExtractor_readSampleData(GrnyxAMediaExtractor *ex, uint8_t *buffer, size_t capacity);
-int grnyx_AMediaExtractor_getSampleTrackIndex(GrnyxAMediaExtractor *ex);
-int64_t grnyx_AMediaExtractor_getSampleTime(GrnyxAMediaExtractor *ex);
-bool grnyx_AMediaExtractor_advance(GrnyxAMediaExtractor *ex);
-int grnyx_AMediaExtractor_seekTo(GrnyxAMediaExtractor *ex, int64_t seek_pos_us, int mode);
-
-GrnyxAMediaCodec *grnyx_AMediaCodec_createDecoderByType(const char *mime_type);
-GrnyxAMediaCodec *grnyx_AMediaCodec_createEncoderByType(const char *mime_type);
-int grnyx_AMediaCodec_delete(GrnyxAMediaCodec *codec);
-int grnyx_AMediaCodec_configure(GrnyxAMediaCodec *codec, const GrnyxAMediaFormat *format,
-                                void *surface, void *crypto, uint32_t flags);
-int grnyx_AMediaCodec_start(GrnyxAMediaCodec *codec);
-int grnyx_AMediaCodec_stop(GrnyxAMediaCodec *codec);
-int grnyx_AMediaCodec_flush(GrnyxAMediaCodec *codec);
-ssize_t grnyx_AMediaCodec_dequeueInputBuffer(GrnyxAMediaCodec *codec, int64_t timeout_us);
-uint8_t *grnyx_AMediaCodec_getInputBuffer(GrnyxAMediaCodec *codec, size_t idx, size_t *out_size);
-int grnyx_AMediaCodec_queueInputBuffer(GrnyxAMediaCodec *codec, size_t idx, off_t offset,
-                                       size_t size, uint64_t time_us, uint32_t flags);
-ssize_t grnyx_AMediaCodec_dequeueOutputBuffer(GrnyxAMediaCodec *codec,
-                                               GrnyxAMediaCodecBufferInfo *info,
-                                               int64_t timeout_us);
-GrnyxAMediaFormat *grnyx_AMediaCodec_getOutputFormat(GrnyxAMediaCodec *codec);
-uint8_t *grnyx_AMediaCodec_getOutputBuffer(GrnyxAMediaCodec *codec, size_t idx, size_t *out_size);
-int grnyx_AMediaCodec_releaseOutputBuffer(GrnyxAMediaCodec *codec, size_t idx, bool render);
-int grnyx_AMediaCodec_setOutputSurface(GrnyxAMediaCodec *codec, void *surface);
-
-GrnyxAMediaDataSource *grnyx_AMediaDataSource_new(void);
-void grnyx_AMediaDataSource_delete(GrnyxAMediaDataSource *source);
-void grnyx_AMediaDataSource_setUserdata(GrnyxAMediaDataSource *source, void *userdata);
-void grnyx_AMediaDataSource_setReadAt(GrnyxAMediaDataSource *source, GrnyxAMediaDataSourceReadAt read_at);
-void grnyx_AMediaDataSource_setGetSize(GrnyxAMediaDataSource *source, GrnyxAMediaDataSourceGetSize get_size);
-void grnyx_AMediaDataSource_setClose(GrnyxAMediaDataSource *source, GrnyxAMediaDataSourceClose close_cb);
+#include <stdbool.h>
+
+#include <stddef.h>
+
+#include <stdint.h>
+
+#include <sys/types.h>
+
+
+
+typedef struct GrnyxAMediaFormat GrnyxAMediaFormat;
+
+
+
+GrnyxAMediaFormat *grnyx_AMediaFormat_new(void);
+
+int grnyx_AMediaFormat_delete(GrnyxAMediaFormat *format);
+
+bool grnyx_AMediaFormat_getInt32(GrnyxAMediaFormat *format, const char *name, int32_t *out);
+
+bool grnyx_AMediaFormat_getInt64(GrnyxAMediaFormat *format, const char *name, int64_t *out);
+
+bool grnyx_AMediaFormat_getFloat(GrnyxAMediaFormat *format, const char *name, float *out);
+
+bool grnyx_AMediaFormat_getString(GrnyxAMediaFormat *format, const char *name, const char **out);
+
+void grnyx_AMediaFormat_setInt32(GrnyxAMediaFormat *format, const char *name, int32_t value);
+
+void grnyx_AMediaFormat_setInt64(GrnyxAMediaFormat *format, const char *name, int64_t value);
+
+void grnyx_AMediaFormat_setFloat(GrnyxAMediaFormat *format, const char *name, float value);
+
+void grnyx_AMediaFormat_setString(GrnyxAMediaFormat *format, const char *name, const char *value);
+
+bool grnyx_AMediaFormat_getBuffer(GrnyxAMediaFormat *format, const char *name, void **data, size_t *size);
+
+void grnyx_AMediaFormat_setBuffer(GrnyxAMediaFormat *format, const char *name, const void *data, size_t size);
+
+const char *grnyx_AMediaFormat_toString(GrnyxAMediaFormat *format);
+
+extern const char *grnyx_AMEDIAFORMAT_KEY_BIT_RATE;
+
+extern const char *grnyx_AMEDIAFORMAT_KEY_I_FRAME_INTERVAL;
+
+
+
+extern const char *grnyx_AMEDIAFORMAT_KEY_CHANNEL_COUNT;
+
+extern const char *grnyx_AMEDIAFORMAT_KEY_COLOR_FORMAT;
+
+extern const char *grnyx_AMEDIAFORMAT_KEY_COLOR_RANGE;
+
+extern const char *grnyx_AMEDIAFORMAT_KEY_COLOR_STANDARD;
+
+extern const char *grnyx_AMEDIAFORMAT_KEY_DURATION;
+
+extern const char *grnyx_AMEDIAFORMAT_KEY_ENCODER_DELAY;
+
+extern const char *grnyx_AMEDIAFORMAT_KEY_FRAME_RATE;
+
+extern const char *grnyx_AMEDIAFORMAT_KEY_HEIGHT;
+
+extern const char *grnyx_AMEDIAFORMAT_KEY_LANGUAGE;
+
+extern const char *grnyx_AMEDIAFORMAT_KEY_MIME;
+
+extern const char *grnyx_AMEDIAFORMAT_KEY_ROTATION;
+
+extern const char *grnyx_AMEDIAFORMAT_KEY_SAMPLE_RATE;
+
+extern const char *grnyx_AMEDIAFORMAT_KEY_SLICE_HEIGHT;
+
+extern const char *grnyx_AMEDIAFORMAT_KEY_STRIDE;
+
+extern const char *grnyx_AMEDIAFORMAT_KEY_WIDTH;
+
+
+
+typedef struct GrnyxAMediaExtractor GrnyxAMediaExtractor;
+
+typedef struct GrnyxAMediaCodec GrnyxAMediaCodec;
+
+typedef struct GrnyxAMediaDataSource GrnyxAMediaDataSource;
+
+typedef ssize_t (*GrnyxAMediaDataSourceReadAt)(void *userdata, int64_t offset, void *buffer, size_t size);
+
+typedef ssize_t (*GrnyxAMediaDataSourceGetSize)(void *userdata);
+
+typedef void (*GrnyxAMediaDataSourceClose)(void *userdata);
+
+typedef struct GrnyxAMediaCodecBufferInfo {
+
+    int32_t offset;
+
+    int32_t size;
+
+    int64_t presentationTimeUs;
+
+    uint32_t flags;
+
+} GrnyxAMediaCodecBufferInfo;
+
+_Static_assert(sizeof(GrnyxAMediaCodecBufferInfo) == 24, "Android AArch64 AMediaCodecBufferInfo ABI size");
+
+
+
+enum {
+
+    GRNYX_AMEDIA_OK = 0,
+
+    GRNYX_AMEDIA_ERROR_UNKNOWN = -10000,
+
+    GRNYX_AMEDIA_ERROR_MALFORMED = -10001,
+
+    GRNYX_AMEDIA_ERROR_UNSUPPORTED = -10002,
+
+    GRNYX_AMEDIA_ERROR_INVALID_OBJECT = -10003,
+
+    GRNYX_AMEDIA_ERROR_INVALID_PARAMETER = -10004,
+
+    GRNYX_AMEDIA_ERROR_INVALID_OPERATION = -10005,
+
+    GRNYX_AMEDIA_ERROR_END_OF_STREAM = -10006,
+
+    GRNYX_AMEDIA_ERROR_IO = -10007,
+
+    GRNYX_AMEDIA_ERROR_WOULD_BLOCK = -10008,
+
+    GRNYX_AMEDIACODEC_INFO_OUTPUT_BUFFERS_CHANGED = -3,
+
+    GRNYX_AMEDIACODEC_INFO_OUTPUT_FORMAT_CHANGED = -2,
+
+    GRNYX_AMEDIACODEC_INFO_TRY_AGAIN_LATER = -1,
+
+    GRNYX_AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM = 4,
+
+    GRNYX_AMEDIACODEC_CONFIGURE_FLAG_ENCODE = 1,
+
+};
+
+
+
+GrnyxAMediaExtractor *grnyx_AMediaExtractor_new(void);
+
+int grnyx_AMediaExtractor_delete(GrnyxAMediaExtractor *ex);
+
+int grnyx_AMediaExtractor_setDataSourceFd(GrnyxAMediaExtractor *ex, int fd, int64_t offset, int64_t length);
+
+int grnyx_AMediaExtractor_setDataSource(GrnyxAMediaExtractor *ex, const char *location);
+
+int grnyx_AMediaExtractor_setDataSourceCustom(GrnyxAMediaExtractor *ex, GrnyxAMediaDataSource *source);
+
+size_t grnyx_AMediaExtractor_getTrackCount(GrnyxAMediaExtractor *ex);
+
+GrnyxAMediaFormat *grnyx_AMediaExtractor_getTrackFormat(GrnyxAMediaExtractor *ex, size_t idx);
+
+int grnyx_AMediaExtractor_selectTrack(GrnyxAMediaExtractor *ex, size_t idx);
+
+ssize_t grnyx_AMediaExtractor_readSampleData(GrnyxAMediaExtractor *ex, uint8_t *buffer, size_t capacity);
+
+int grnyx_AMediaExtractor_getSampleTrackIndex(GrnyxAMediaExtractor *ex);
+
+int64_t grnyx_AMediaExtractor_getSampleTime(GrnyxAMediaExtractor *ex);
+
+bool grnyx_AMediaExtractor_advance(GrnyxAMediaExtractor *ex);
+
+int grnyx_AMediaExtractor_seekTo(GrnyxAMediaExtractor *ex, int64_t seek_pos_us, int mode);
+
+
+
+GrnyxAMediaCodec *grnyx_AMediaCodec_createDecoderByType(const char *mime_type);
+
+GrnyxAMediaCodec *grnyx_AMediaCodec_createEncoderByType(const char *mime_type);
+
+int grnyx_AMediaCodec_delete(GrnyxAMediaCodec *codec);
+
+int grnyx_AMediaCodec_configure(GrnyxAMediaCodec *codec, const GrnyxAMediaFormat *format,
+
+                                void *surface, void *crypto, uint32_t flags);
+
+int grnyx_AMediaCodec_start(GrnyxAMediaCodec *codec);
+
+int grnyx_AMediaCodec_stop(GrnyxAMediaCodec *codec);
+
+int grnyx_AMediaCodec_flush(GrnyxAMediaCodec *codec);
+
+ssize_t grnyx_AMediaCodec_dequeueInputBuffer(GrnyxAMediaCodec *codec, int64_t timeout_us);
+
+uint8_t *grnyx_AMediaCodec_getInputBuffer(GrnyxAMediaCodec *codec, size_t idx, size_t *out_size);
+
+int grnyx_AMediaCodec_queueInputBuffer(GrnyxAMediaCodec *codec, size_t idx, off_t offset,
+
+                                       size_t size, uint64_t time_us, uint32_t flags);
+
+ssize_t grnyx_AMediaCodec_dequeueOutputBuffer(GrnyxAMediaCodec *codec,
+
+                                               GrnyxAMediaCodecBufferInfo *info,
+
+                                               int64_t timeout_us);
+
+GrnyxAMediaFormat *grnyx_AMediaCodec_getOutputFormat(GrnyxAMediaCodec *codec);
+
+uint8_t *grnyx_AMediaCodec_getOutputBuffer(GrnyxAMediaCodec *codec, size_t idx, size_t *out_size);
+
+int grnyx_AMediaCodec_releaseOutputBuffer(GrnyxAMediaCodec *codec, size_t idx, bool render);
+
+int grnyx_AMediaCodec_setOutputSurface(GrnyxAMediaCodec *codec, void *surface);
+
+
+
+GrnyxAMediaDataSource *grnyx_AMediaDataSource_new(void);
+
+void grnyx_AMediaDataSource_delete(GrnyxAMediaDataSource *source);
+
+void grnyx_AMediaDataSource_setUserdata(GrnyxAMediaDataSource *source, void *userdata);
+
+void grnyx_AMediaDataSource_setReadAt(GrnyxAMediaDataSource *source, GrnyxAMediaDataSourceReadAt read_at);
+
+void grnyx_AMediaDataSource_setGetSize(GrnyxAMediaDataSource *source, GrnyxAMediaDataSourceGetSize get_size);
+
+void grnyx_AMediaDataSource_setClose(GrnyxAMediaDataSource *source, GrnyxAMediaDataSourceClose close_cb);
+
 
 typedef struct GrnyxAImage GrnyxAImage;
 typedef struct GrnyxAImageCropRect {

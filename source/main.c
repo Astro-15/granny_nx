@@ -2367,7 +2367,7 @@ static void main_startup_watchdog_stop(main_GrnyxStartupWatchdog *wd, const char
                 (unsigned long long)(main_monotonic_ms() - wd->start_ms));
 }
 
-static bool main_run_game(const char *apk_path, const GrnyxApkInfo *preprobed_info) {
+static bool main_run_game(const char *apk_path) {
     uint64_t phase_begin_ms = main_monotonic_ms();
     /* CPU reservations are per launched Android process. App-managed render
      * routes must begin with all application cores available. */
@@ -2384,7 +2384,6 @@ static bool main_run_game(const char *apk_path, const GrnyxApkInfo *preprobed_in
 
     phase_begin_ms = main_monotonic_ms();
     GrnyxApkInfo info;
-    (void)preprobed_info;
     GrnyxResult rc = grnyx_package_probe(apk_path, &info);
     if (rc != GRNYX_OK) {
         GRNYX_LOGT("stage14.package-probe: FAIL (%s) type=%s apks=%zu selected=%zu obb=%zu arm64=%zu javaBootstrap=%u javaLibs=%zu dex=%zu",
@@ -3884,7 +3883,7 @@ int main(int argc, char **argv) {
     grnyx_diag_init(NX_LOG);
     grnyx_diag_set_stdout(false);
     grnyx_diag_set_full_trace(access(NX_ROOT "/full-trace.flag", F_OK) == 0);
-    GRNYX_LOGI("granny_nx 1.0.2 starting; package=%s; waitFix=predicate-recheck cursorFix=surface-query refs=packed-chunks", NX_PACKAGE);
+    GRNYX_LOGI("granny_nx 1.0.4 starting; package=%s; waitFix=predicate-recheck cursorFix=surface-query refs=packed-chunks", NX_PACKAGE);
     Result romfs_rc = romfsInit();
     if (R_FAILED(romfs_rc)) {
         GRNYX_LOGCE("BOOT", "RomFS mount failed rc=0x%08x", romfs_rc);
@@ -3892,16 +3891,8 @@ int main(int argc, char **argv) {
         return 1;
     }
     bool passed = false;
-    GrnyxApkInfo info = {0};
-    GrnyxResult rc = grnyx_package_probe(NX_GAME_APK, &info);
-    if (rc != GRNYX_OK || strcmp(info.package_name, NX_PACKAGE)) {
-        GRNYX_LOGCE("BOOT", "Place your ARM64 Granny package at %s; probe=%s package=%s",
-                    NX_GAME_APK, grnyx_result_string(rc), info.package_name);
-    } else {
-        /* Identity validation chooses the packaged application only. Android
-         * metadata, signing, symbols and compatibility behavior stay intact. */
-        passed = main_run_game(NX_GAME_APK, &info);
-    }
+    char path[GRNYX_APK_PATH_CAP];
+    if (nx_select_package(NX_ROOT, path)) passed = main_run_game(path);
     grnyx_dex_profiler_shutdown();
     grnyx_compat_network_shutdown();
     GRNYX_LOGI("granny_nx ended status=%s", passed ? "clean" : "failed");

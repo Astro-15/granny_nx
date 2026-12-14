@@ -4389,7 +4389,7 @@ bool grnyx_package_is_xapk_name(const char *name) {
 }
 
 bool grnyx_package_is_source_name(const char *name) {
-    return package_ends_with_ci(name, ".apk") || grnyx_package_is_xapk_name(name);
+    return package_ends_with_ci(name, ".apk") || package_ends_with_ci(name, ".xapk");
 }
 
 static bool package_path_join(char *dst, size_t cap, const char *a, const char *b) {
