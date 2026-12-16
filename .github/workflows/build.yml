@@ -15,17 +15,37 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install build tools and Switch portlibs
+      - name: Install build tools
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             python3 python3-pip python3-mako python3-ply ninja-build bison flex m4 \
             patch xz-utils curl ca-certificates git build-essential pkg-config
           pip3 install --break-system-packages meson mako ply || pip3 install meson mako ply
-          dkp-pacman -Syu --noconfirm
-          dkp-pacman -S --noconfirm switch-pkg-config switch-zlib switch-bzip2 switch-libpng \
-            switch-freetype switch-libogg switch-libvorbis switch-libdrm_nouveau \
-            switch-mbedtls switch-curl
+
+      # pkg.devkitpro.org sometimes answers 403 to CI machines, so retry with
+      # growing waits instead of failing on the first refusal.
+      - name: Install Switch portlibs (with retries)
+        run: |
+          PKGS="switch-pkg-config switch-zlib switch-bzip2 switch-libpng switch-freetype \
+                switch-libogg switch-libvorbis switch-libdrm_nouveau switch-mbedtls switch-curl"
+          ok=0
+          for i in 1 2 3 4 5 6; do
+            echo "=== attempt $i ==="
+            if dkp-pacman -Sy --noconfirm && dkp-pacman -S --needed --noconfirm $PKGS; then
+              ok=1; break
+            fi
+            sleep $((i * 30))
+          done
+          if [ "$ok" != 1 ]; then
+            echo "::error::devkitPro package server refused all attempts"
+            echo "--- pacman.conf ---"
+            cat /opt/devkitpro/pacman/etc/pacman.conf 2>/dev/null || true
+            echo "--- mirrorlist ---"
+            cat /opt/devkitpro/pacman/etc/pacman.d/mirrorlist 2>/dev/null || true
+            curl -sI https://pkg.devkitpro.org/packages/dkp-libs.db | head -5 || true
+            exit 1
+          fi
 
       # Mesa and curl are compiled once and reused (their scripts cache in .cache/).
       - name: Cache Mesa and curl builds
