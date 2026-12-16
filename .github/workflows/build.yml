@@ -23,10 +23,27 @@ jobs:
             patch xz-utils curl ca-certificates git build-essential pkg-config
           pip3 install --break-system-packages meson mako ply || pip3 install meson mako ply
 
-      # pkg.devkitpro.org sometimes answers 403 to CI machines, so retry with
-      # growing waits instead of failing on the first refusal.
-      - name: Install Switch portlibs (with retries)
+      # Reuse the Switch portlibs from a previous successful run when possible.
+      - name: Cache Switch portlibs
+        id: portlibs
+        uses: actions/cache@v4
+        with:
+          path: /opt/devkitpro/portlibs
+          key: portlibs-v1-${{ hashFiles('.github/workflows/build.yml') }}
+
+      # pkg.devkitpro.org's Cloudflare filter sometimes answers 403 to pacman's
+      # own downloader (devkitPro/pacman issue #63).  The maintainer's workaround
+      # is to fetch with wget and a custom user agent, which we configure here.
+      - name: Install Switch portlibs (wget workaround, with retries)
+        if: steps.portlibs.outputs.cache-hit != 'true'
         run: |
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends wget
+          CONF=$(find /opt/devkitpro /etc -name pacman.conf 2>/dev/null | head -1)
+          echo "pacman.conf: $CONF"
+          if ! grep -q '^XferCommand' "$CONF"; then
+            sed -i '/^\[options\]/a XferCommand = /usr/bin/wget -U "dkp-pacman" --passive-ftp -c -O %o %u' "$CONF"
+          fi
+          find /opt/devkitpro -name 'dkp-li*.db*' -delete 2>/dev/null || true
           PKGS="switch-pkg-config switch-zlib switch-bzip2 switch-libpng switch-freetype \
                 switch-libogg switch-libvorbis switch-libdrm_nouveau switch-mbedtls switch-curl"
           ok=0
@@ -39,11 +56,8 @@ jobs:
           done
           if [ "$ok" != 1 ]; then
             echo "::error::devkitPro package server refused all attempts"
-            echo "--- pacman.conf ---"
-            cat /opt/devkitpro/pacman/etc/pacman.conf 2>/dev/null || true
-            echo "--- mirrorlist ---"
-            cat /opt/devkitpro/pacman/etc/pacman.d/mirrorlist 2>/dev/null || true
-            curl -sI https://pkg.devkitpro.org/packages/dkp-libs.db | head -5 || true
+            echo "--- pacman.conf ---"; cat "$CONF" || true
+            wget -S -U "dkp-pacman" -O /dev/null https://pkg.devkitpro.org/packages/dkp-libs.db 2>&1 | head -20 || true
             exit 1
           fi
 
