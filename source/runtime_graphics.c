@@ -2333,7 +2333,7 @@ uint32_t grnyx_eglSwapBuffers(void *d, void *s) {
      * frame time through svcOutputDebugString + SD I/O. runtime-trace.flag is
      * the explicit opt-in for deliberately tracing the hot path. */
     if (ok == EGL_TRUE && graphics_g_grnyx_present_count == 1u && grnyx_diag_full_trace_enabled()) {
-        if (access("sdmc:/switch/granny_nx/config/runtime-trace.flag", F_OK) != 0) {
+        if (access("sdmc:/switch/ecds_nx/config/runtime-trace.flag", F_OK) != 0) {
             GRNYX_LOGCI("PERF", "first guest present reached; switching diagnostics FULL TRACE -> FAST (create runtime-trace.flag to retain hot-path trace)");
             grnyx_diag_set_full_trace(false);
         } else {

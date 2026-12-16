@@ -8,13 +8,13 @@ TOPDIR ?= $(CURDIR)
 include $(DEVKITPRO)/libnx/switch_rules
 endif
 
-TARGET := granny_nx
+TARGET := ecds_nx
 BUILD := .cache/build
 SOURCES := source
 INCLUDES := include
 ROMFS := romfs
-APP_TITLE := Granny
-APP_AUTHOR := xFlippy
+APP_TITLE := Extreme Car Driving (NX)
+APP_AUTHOR := xFlippy (ECDS fork)
 APP_VERSION := 1.0.4
 export SOURCE_DATE_EPOCH ?= 1792022400
 ARCH := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE

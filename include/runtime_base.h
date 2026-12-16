@@ -763,7 +763,7 @@ size_t grnyx_android_reap_exited_java_threads(void);
 /* Minimum backing stack used for java.lang.Thread workers. Android ART adds
  * a 1 MiB native-stack allowance so managed threads may safely enter JNI. */
 size_t grnyx_android_java_thread_stack_size(void);
-/* Opt-in Google Play services presence (sdmc:/switch/granny_nx/config/gms-present.flag
+/* Opt-in Google Play services presence (sdmc:/switch/ecds_nx/config/gms-present.flag
  * on Switch): report com.google.android.gms as installed but provide none of
  * its services. Exposed for host tests and embedders. */
 void grnyx_android_set_gms_present(bool present);
@@ -4600,12 +4600,18 @@ bool grnyx_mp3_decoder_decode_into(GrnyxMp3Decoder *decoder, GrnyxStereoRing *ri
 #include <stdbool.h>
 #include <stddef.h>
 
-#define NX_ROOT "sdmc:/switch/granny_nx"
+#define NX_ROOT "sdmc:/switch/ecds_nx"
 bool nx_select_package(const char *root, char path[GRNYX_APK_PATH_CAP]);
 #define NX_SAVES NX_ROOT "/saves"
 #define NX_RUNTIME_APPS NX_ROOT "/cache/runtime/apps"
-#define NX_LOG NX_ROOT "/granny_nx.log"
+#define NX_LOG NX_ROOT "/ecds_nx.log"
 #define NX_PACKAGE "com.dvloper.granny"
+/* Packages this build will accept, in preference order.  When several are
+ * present in NX_ROOT, an optional NX_ROOT/package.txt (one package name on the
+ * first line) chooses; otherwise the first entry of this list that has a
+ * usable APK/XAPK wins. */
+#define NX_PACKAGE_LIST { "com.aim.racing" }
+extern char nx_selected_package[GRNYX_APK_PACKAGE_CAP];
 
 /* Host mount policy, independent of Android package identity. */
 bool nx_storage_path_allowed(const char *path, bool write);

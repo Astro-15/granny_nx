@@ -2471,7 +2471,7 @@ static bool main_run_game(const char *apk_path) {
         return false;
     }
 
-    mkdir("sdmc:/switch/granny_nx/cache/runtime", 0777);
+    mkdir("sdmc:/switch/ecds_nx/cache/runtime", 0777);
     mkdir(NX_RUNTIME_APPS, 0777);
     mkdir(NX_SAVES, 0777);
     mkdir(runtime_root, 0777);
@@ -3883,7 +3883,7 @@ int main(int argc, char **argv) {
     grnyx_diag_init(NX_LOG);
     grnyx_diag_set_stdout(false);
     grnyx_diag_set_full_trace(access(NX_ROOT "/full-trace.flag", F_OK) == 0);
-    GRNYX_LOGI("granny_nx 1.0.4 starting; package=%s; waitFix=predicate-recheck cursorFix=surface-query refs=packed-chunks", NX_PACKAGE);
+    GRNYX_LOGI("ecds_nx 1.0.4-ecds1 starting; waitFix=predicate-recheck cursorFix=surface-query refs=packed-chunks");
     Result romfs_rc = romfsInit();
     if (R_FAILED(romfs_rc)) {
         GRNYX_LOGCE("BOOT", "RomFS mount failed rc=0x%08x", romfs_rc);
@@ -3892,10 +3892,13 @@ int main(int argc, char **argv) {
     }
     bool passed = false;
     char path[GRNYX_APK_PATH_CAP];
-    if (nx_select_package(NX_ROOT, path)) passed = main_run_game(path);
+    if (nx_select_package(NX_ROOT, path)) {
+        GRNYX_LOGI("launching package=%s", nx_selected_package);
+        passed = main_run_game(path);
+    }
     grnyx_dex_profiler_shutdown();
     grnyx_compat_network_shutdown();
-    GRNYX_LOGI("granny_nx ended status=%s", passed ? "clean" : "failed");
+    GRNYX_LOGI("ecds_nx ended status=%s", passed ? "clean" : "failed");
     grnyx_diag_shutdown();
     (void)fsdevCommitDevice("sdmc");
     romfsExit();

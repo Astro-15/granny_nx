@@ -3908,8 +3908,8 @@ GrnyxResult grnyx_apk_extract_arm64(const char *apk_path,
 #define GRNYX_PACKAGE_MAX_OBBS 32u
 
 #ifdef __SWITCH__
-#define GRNYX_XAPK_CACHE_ROOT "sdmc:/switch/granny_nx/cache/xapk-v2"
-#define GRNYX_PACKAGE_CACHE_ROOT "sdmc:/switch/granny_nx/cache/package-v1"
+#define GRNYX_XAPK_CACHE_ROOT "sdmc:/switch/ecds_nx/cache/xapk-v2"
+#define GRNYX_PACKAGE_CACHE_ROOT "sdmc:/switch/ecds_nx/cache/package-v1"
 #else
 #define GRNYX_XAPK_CACHE_ROOT "/tmp/grnyx-xapk-cache"
 #define GRNYX_PACKAGE_CACHE_ROOT "/tmp/grnyx-package-cache-v1"
@@ -4471,8 +4471,8 @@ static bool package_g_package_cache_root_ready;
 static bool package_ensure_package_cache_root(void) {
     if (__atomic_load_n(&package_g_package_cache_root_ready, __ATOMIC_ACQUIRE)) return true;
 #ifdef __SWITCH__
-    (void)package_mkdir_one("sdmc:/switch/granny_nx");
-    (void)package_mkdir_one("sdmc:/switch/granny_nx/cache");
+    (void)package_mkdir_one("sdmc:/switch/ecds_nx");
+    (void)package_mkdir_one("sdmc:/switch/ecds_nx/cache");
 #endif
     if (!package_mkdirs(GRNYX_PACKAGE_CACHE_ROOT)) return false;
     __atomic_store_n(&package_g_package_cache_root_ready, true, __ATOMIC_RELEASE);
@@ -4663,8 +4663,8 @@ static GrnyxResult package_materialize_xapk_components(package_PackagePlan *plan
     if (plan->outer.apk_count == 0) return GRNYX_ERR_APK_INVALID;
 
 #ifdef __SWITCH__
-    (void)package_mkdir_one("sdmc:/switch/granny_nx");
-    (void)package_mkdir_one("sdmc:/switch/granny_nx/cache/runtime");
+    (void)package_mkdir_one("sdmc:/switch/ecds_nx");
+    (void)package_mkdir_one("sdmc:/switch/ecds_nx/cache/runtime");
 #endif
     if (!package_mkdirs(GRNYX_XAPK_CACHE_ROOT)) return GRNYX_ERR_IO;
     char leaf[48];

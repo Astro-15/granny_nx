@@ -37,7 +37,7 @@ bool nx_storage_path_allowed(const char *path, bool write) {
         n += len;
         normalized[n] = 0;
     }
-    static const char root[] = "/switch/granny_nx";
+    static const char root[] = "/switch/ecds_nx";
     size_t rn = sizeof(root) - 1;
     if (!strncmp(normalized, root, rn) && (!normalized[rn] || normalized[rn] == '/')) return true;
     /* Recursive mkdir helpers stat the existing ancestors. They cannot alter them. */

@@ -10709,6 +10709,36 @@ static int grnyx_bionic_printf(const char *fmt, ...) {
     return result;
 }
 
+/* ---- Unity camera/image-reader surface: not available on Switch. ----
+ * libunity imports these for optional camera / video-image paths.  Report
+ * "unsupported" (AMEDIA_ERROR_UNSUPPORTED) so callers fall back cleanly. */
+#define COMPAT_AMEDIA_ERROR_UNSUPPORTED (-10002)
+static int compat_stub_AImageReader_newWithUsage(int32_t w, int32_t h, int32_t fmt, uint64_t usage,
+                                                 int32_t max_images, void **reader) {
+    (void)w; (void)h; (void)fmt; (void)usage; (void)max_images;
+    if (reader) *reader = NULL;
+    return COMPAT_AMEDIA_ERROR_UNSUPPORTED;
+}
+static void compat_stub_AImageReader_delete(void *reader) { (void)reader; }
+static int compat_stub_AImageReader_getWindow(void *reader, void **window) {
+    (void)reader; if (window) *window = NULL; return COMPAT_AMEDIA_ERROR_UNSUPPORTED;
+}
+static int compat_stub_AImageReader_acquireLatestImage(void *reader, void **image) {
+    (void)reader; if (image) *image = NULL; return COMPAT_AMEDIA_ERROR_UNSUPPORTED;
+}
+static int compat_stub_AImageReader_setListener(void *reader, void *listener) {
+    (void)reader; (void)listener; return COMPAT_AMEDIA_ERROR_UNSUPPORTED;
+}
+static void compat_stub_AImage_delete(void *image) { (void)image; }
+static void compat_stub_AImage_deleteAsync(void *image, int fence_fd) { (void)image; (void)fence_fd; }
+static int compat_stub_AImage_getHardwareBuffer(const void *image, void **buffer) {
+    (void)image; if (buffer) *buffer = NULL; return COMPAT_AMEDIA_ERROR_UNSUPPORTED;
+}
+static void compat_stub_AHardwareBuffer_describe(const void *buffer, void *desc) {
+    (void)buffer; if (desc) memset(desc, 0, 40u); /* sizeof(AHardwareBuffer_Desc) */
+}
+static void compat_stub_AHardwareBuffer_release(void *buffer) { (void)buffer; }
+
 static const compat_GrnyxCompatExport compat_k_exports[] = {
     /* ABI-stable byte/string operations. */
     {"memcpy",   GRNYX_FUNC_ADDR(memcpy),   "libc.so"},
@@ -11699,6 +11729,17 @@ static const compat_GrnyxCompatExport compat_k_exports[] = {
     {"AImage_getTimestamp", GRNYX_FUNC_ADDR(grnyx_AImage_getTimestamp), "libmediandk.so"},
     {"AImage_getNumberOfPlanes", GRNYX_FUNC_ADDR(grnyx_AImage_getNumberOfPlanes), "libmediandk.so"},
     {"AImage_getCropRect", GRNYX_FUNC_ADDR(grnyx_AImage_getCropRect), "libmediandk.so"},
+    {"AImageReader_newWithUsage", GRNYX_FUNC_ADDR(compat_stub_AImageReader_newWithUsage), "libmediandk.so"},
+    {"AImageReader_delete", GRNYX_FUNC_ADDR(compat_stub_AImageReader_delete), "libmediandk.so"},
+    {"AImageReader_getWindow", GRNYX_FUNC_ADDR(compat_stub_AImageReader_getWindow), "libmediandk.so"},
+    {"AImageReader_acquireLatestImage", GRNYX_FUNC_ADDR(compat_stub_AImageReader_acquireLatestImage), "libmediandk.so"},
+    {"AImageReader_setImageListener", GRNYX_FUNC_ADDR(compat_stub_AImageReader_setListener), "libmediandk.so"},
+    {"AImageReader_setBufferRemovedListener", GRNYX_FUNC_ADDR(compat_stub_AImageReader_setListener), "libmediandk.so"},
+    {"AImage_delete", GRNYX_FUNC_ADDR(compat_stub_AImage_delete), "libmediandk.so"},
+    {"AImage_deleteAsync", GRNYX_FUNC_ADDR(compat_stub_AImage_deleteAsync), "libmediandk.so"},
+    {"AImage_getHardwareBuffer", GRNYX_FUNC_ADDR(compat_stub_AImage_getHardwareBuffer), "libmediandk.so"},
+    {"AHardwareBuffer_describe", GRNYX_FUNC_ADDR(compat_stub_AHardwareBuffer_describe), "libandroid.so"},
+    {"AHardwareBuffer_release", GRNYX_FUNC_ADDR(compat_stub_AHardwareBuffer_release), "libandroid.so"},
 
     /* Android NDK media public data keys. */
     {"AMEDIAFORMAT_KEY_CHANNEL_COUNT", GRNYX_DATA_ADDR(grnyx_AMEDIAFORMAT_KEY_CHANNEL_COUNT), "libmediandk.so"},

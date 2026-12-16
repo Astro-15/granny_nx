@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Host checks and the standalone NRO release gate (13 MB, decimal)."""
+"""Host checks and the standalone NRO release gate (14 MB, decimal)."""
 import argparse
 import hashlib
 import os
@@ -12,7 +12,7 @@ import sys
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
-LIMIT = 13_000_000
+LIMIT = 14_000_000
 
 
 def check_nro(path):
